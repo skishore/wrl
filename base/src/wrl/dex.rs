@@ -113,7 +113,7 @@ static SPECIES: LazyLock<HashMap<&'static str, Species>> = LazyLock::new(|| {
     let swims = TF::CanSwimOn;
     let flies = TF::CanWalkOn | TF::CanFlyOver;
     let items = vec![
-        ("Human",      0xffffff, walks, 0, 0, 0.000, 1.0, 8,   vec![]),
+        ("Human",      0xffffff, walks, 0, 0, 0.000, 1.0, 6,   vec![]),
         ("Bulbasaur",  0x408020, walks, 0, 0, 0.250, 1.2, 180, vec![]),
         ("Charmander", 0xea8b24, walks, 1, 4, 0.500, 1.4, 160, vec!["Ember"]),
         ("Squirtle",   0x80c0ff, walks, 0, 0, 0.250, 1.6, 140, vec!["Ice Beam"]),
