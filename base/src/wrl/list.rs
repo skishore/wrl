@@ -228,6 +228,11 @@ impl<T> List<T> {
         Some(unsafe { Handle::unchecked(self.heads[0].next) })
     }
 
+    pub fn next_handle(&self, handle: Handle<T>) -> Option<Handle<T>> {
+        let index = self.node(handle).link.next;
+        if index.is_dummy() { None } else { Some(unsafe { Handle::unchecked(index) }) }
+    }
+
     pub fn len(&self) -> usize { self.length }
 
     pub fn is_empty(&self) -> bool { self.heads[0].next == Index(0) }

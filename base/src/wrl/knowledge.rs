@@ -607,8 +607,7 @@ impl Knowledge {
         });
         entry.actor = Some(actor);
 
-        if let Some(x) = entry.noise.take() &&
-           let Some(x) = self.identify_noise(actor, x, limit) {
+        if let Some(x) = entry.noise.take().and_then(|x| self.identify_noise(actor, x, limit)) {
             let (uid, old) = (Some(self.actors[actor].uid), Some(x));
             let loc = Location { pos: other.pos, time: self.timer.time };
             let event = Event { uid, old, loc, data: EventData::Spot, sense };
@@ -729,6 +728,8 @@ impl Knowledge {
             while let Some(x) = self.cells.back() && !x.visible() {
                 self.forget_last_cell();
             }
+            let mut handle = self.noises.front_handle();
+            while let Some(x) = handle { handle = self.forget_stale_noise(x); }
             return;
         }
 
@@ -810,6 +811,17 @@ impl Knowledge {
         while let Some(x) = self.scents.last() && x.time <= limit {
             self.scents.pop();
         }
+    }
+
+    fn forget_stale_noise(&mut self, prev: NoiseHandle) -> Option<NoiseHandle> {
+        let next = self.noises.next_handle(prev)?;
+        let noise = &self.noises[next];
+        let trace = self.pos_index.get(&noise.pos).and_then(|x| x.trace);
+
+        if trace == Some(TraceHandle::Noise(next)) { return Some(next); }
+
+        self.forget_noise(next);
+        Some(prev)
     }
 
     fn forget_actor_link(&mut self, eid: EID, handle: ActorHandle) {

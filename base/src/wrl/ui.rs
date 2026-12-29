@@ -118,7 +118,7 @@ fn rivals(me: &Actor) -> Vec<Trace<'_>> {
         if !other.friend() { result.push(Trace::Actor(other)); }
     }
     for other in &me.known.noises {
-        if can_target_noise(me, other) { result.push(Trace::Noise(other)); }
+        result.push(Trace::Noise(other));
     }
     let pos = me.pos;
     result.sort_by_cached_key(|x| ((x.pos - pos).len_l2_squared(), x.pos.0, x.pos.1));
@@ -246,15 +246,8 @@ fn can_target_actor(actor: &ActorKnowledge) -> bool {
     actor.visible() && !actor.friend()
 }
 
-fn can_target_noise(me: &Actor, noise: &NoiseKnowledge) -> bool {
-    me.known.get(noise.pos).trace().map(|x| x.uid()) == Some(noise.uid)
-}
-
-fn can_target_trace(me: &Actor, trace: &Trace) -> bool {
-    match trace {
-        Trace::Actor(x) => can_target_actor(x),
-        Trace::Noise(x) => can_target_noise(me, x),
-    }
+fn can_target_trace(trace: &Trace) -> bool {
+    if let Trace::Actor(x) = trace { can_target_actor(x) } else { true }
 }
 
 fn get_summon(me: &Actor, summon: usize) -> Option<&ActorKnowledge> {
@@ -346,7 +339,7 @@ fn update_target(me: &Actor, target: &mut Target, update: Point) {
         }
         TargetData::Attack { .. } => {
             let cell = known.get(update);
-            if let Some(x) = cell.trace() && !can_target_trace(me, &x) {
+            if let Some(x) = cell.trace() && !can_target_trace(&x) {
                 target.error = "That target is friendly.".into();
             } else if !cell.visible() && !cell.noise().is_some() {
                 target.error = "You can't see a clear path there.".into();
@@ -396,7 +389,7 @@ fn select_valid_target(ui: &mut UI, me: &Actor) -> Option<UID> {
     match &target.data {
         TargetData::FarLook => {
             let trace = trace?;
-            if can_target_trace(me, &trace) { Some(trace.uid()) } else { None }
+            if can_target_trace(&trace) { Some(trace.uid()) } else { None }
         }
         &TargetData::Attack { summon, attack } => {
             let uid = trace.as_ref().map(|x| x.uid());
@@ -405,7 +398,7 @@ fn select_valid_target(ui: &mut UI, me: &Actor) -> Option<UID> {
             ui.action = Some(Action::Shout { summon, command });
 
             let trace = trace?;
-            if can_target_trace(me, &trace) { Some(trace.uid()) } else { None }
+            if can_target_trace(&trace) { Some(trace.uid()) } else { None }
         }
         &TargetData::Summon { team, .. } => {
             ui.action = Some(match summon {
@@ -563,7 +556,7 @@ fn process_ui_input(ui: &mut UI, me: &mut Actor, input: Input) -> bool {
     let get_initial_target = |source: Point| -> Point {
         let known = &*me.known;
         let trace = ui.focus.and_then(|x| known.trace(x));
-        if let Some(trace) = trace && can_target_trace(me, &trace) { return trace.pos; }
+        if let Some(trace) = trace && can_target_trace(&trace) { return trace.pos; }
         if let Some(rival) = rivals(me).first() { return rival.pos; }
         source
     };
@@ -903,22 +896,13 @@ impl UI {
     pub fn update_focus(&mut self, me: &Actor) {
         let known = &*me.known;
         let focus = self.focus.and_then(|x| known.trace(x));
-        if focus.is_none() { self.focus = None; }
-
-        // TODO: The code below uses a hack to clean up noise targets if we
-        // later learn that that cell is unoccupied. Instead, we could have
-        // the player's Knowledge do that check and clean them up.
-        let focus = focus.filter(|x| match x {
-            Trace::Noise(x) => can_target_noise(me, x),
-            Trace::Actor(_) => true,
-        });
         self.focus = focus.as_ref().map(|x| x.uid());
 
         let target = match &self.target {
             Some(x) => known.get(x.target).trace(),
             None => focus,
         };
-        if let Some(target) = target && can_target_trace(me, &target) {
+        if let Some(target) = target && can_target_trace(&target) {
             self.focused.update(me, &target);
             self.focused.active = true;
         } else {
