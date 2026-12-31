@@ -1956,6 +1956,9 @@ pub fn ChooseDefenseSquare(leader: &Actor, follower: &Follower) -> Option<Point>
 // This "stickiness" heuristic yields more predictable behavior.
 //
 // TODO: Try to memoize or use a smaller range for MoveNearLeader.
+//
+// TODO: ChooseDefenseSquare counts a path as blocked based on our rival's
+// moves, but for special attackers, we should also check its attack's moves.
 
 fn ClosestRival(ctx: &Ctx) -> Option<Point> {
     let mut rivals = rivals(ctx.env.leader?);
@@ -2010,26 +2013,31 @@ fn StayNearLeader(ctx: &mut Ctx) -> Option<Point> {
 
 // Behavior tree configuration
 
-// TODO list:
+// TODO: Last-seen cache for cells that meet a need, to skip repeated searches.
+// We have this cache, now, but we should add a "last failed" time too.
 //
-//  - Last-seen cache for cells satisfying a need, to skip repeated searches.
-//    We have this cache, now, but we should add a "last failed" time too.
+// TODO: If FindMatchingCell pulled from the cache, and we can't find a path
+// all the way to the cache target, path as close as possible and re-plan when
+// we're near it again. Or: generalize this fallback to all "path to target"
+// cases, and drop the first bullet above.
 //
-//  - If FindMatchingCell pulled from the cache, and we can't find a path
-//    all the way to the cache target, path as close as possible and re-plan
-//    when we're near it again. Or: generalize this fallback to all "path to
-//    target" cases, and drop the first bullet above.
+// TODO: We shouldn't select an attack until after we've checked for whether
+// we can find a path to execute it. For example, if we could take 1 step and
+// use attack X, or 2 steps and use attack Y, and if Y is much stronger
+// than X against the target, we should use Y.
 //
-//  - We shouldn't select an attack until after we've checked for whether we
-//    can find a path to execute it. For example, if we could take 1 step and
-//    use attack X, or 2 steps and use attack Y, and if Y is much stronger
-//    than X against the target, we should use Y.
+// TODO: AttackEnemy and AttackRival's "target is visible" condition is too
+// strong. If the target is not visible, but if we think it would be if we
+// glance in its direction, we should probably try moving to attack it. The
+// bad case here is that the target is hidden (e.g. in shade or tall grass)
+// and we repeatedly glance backwards each time it moves, though.
 //
-//  - AttackEnemy and AttackRival's "target is visible" condition may be too
-//    strong. If the target is not visible, but if we think it would be if we
-//    glance in its direction, we should probably try moving to attack it.
-//    The bad case here is that the target is hidden (e.g. in shade or tall
-//    grass) and we repeatedly glance backwards each time it moves, though.
+// TODO: We don't LookTowards when chasing an enemy; it can cause us to lose
+// sight of one we could still attack.
+//
+// TODO: LookTowards should maybe do a visibility line check.
+//
+// TODO: AttackEvent-delivery-based-on-target is failing...
 
 macro_rules! path {
     ($n:expr, $k:expr, $v:expr, $f:expr) => {
