@@ -416,12 +416,12 @@ impl Board {
         assert!(self._frame_mask.is_empty());
 
         let vision = fov.select_vision(me);
+        let visible = |x| vision.can_see(x);
 
         frame.iter().map(|x| match &x.data {
             ParticleData::Light(..) => false,
-            ParticleData::Shift(..) => vision.can_see(x.point),
-            ParticleData::Sight(..) => vision.can_see(x.point),
-            ParticleData::Sound(volume, ..) => volume.contains(x.point - me.pos),
+            ParticleData::Shift(..) | ParticleData::Sight(..) => visible(x.point),
+            ParticleData::Sound(range, ..) => visible(x.point) || range.contains(x.point - me.pos),
         }).collect()
     }
 
