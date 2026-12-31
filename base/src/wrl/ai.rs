@@ -25,7 +25,7 @@ use super::dex::{Attack, Range, Species};
 use super::event::{Call, Event, Location, Sense};
 use super::game::{Action, Item, TileFlags, move_ready};
 use super::game::{FOV_RADIUS_NPC, FOV_RADIUS_PC_};
-use super::game::{CALL_VOLUME, FOLLOW_RANGE, SUMMON_MOVES, SUMMON_RANGE};
+use super::game::{CALL_VOLUME, FOLLOW_RANGE, SUMMON_RANGE};
 use super::knowledge::{Knowledge, ScentKnowledge};
 use super::threats::{FightOrFlight, ThreatState};
 use super::time::Timestamp;
@@ -1340,7 +1340,7 @@ fn CanReturnFrom(ctx: &Ctx, point: Point) -> bool {
 
     if is_hidden_from(ctx, point, &[request.target]) { return false; }
 
-    let range = Range { bound: SUMMON_RANGE, moves: SUMMON_MOVES };
+    let range = Range { bound: SUMMON_RANGE, moves: TileFlags::SummonMoves };
     HasLineOfSight(ctx, request.target, point, range)
 }
 

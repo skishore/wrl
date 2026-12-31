@@ -14,7 +14,7 @@ use super::ai::{ChooseDefenseSquare, CheckFollowerSquare, Follower};
 use super::dex::Attack;
 use super::effect::{Frame, ParticleData, RenderData};
 use super::event::{Call, Location, Sound, UID};
-use super::game::{FOV_RADIUS_NPC, FOV_RADIUS_PC_, SUMMON_MOVES, SUMMON_RANGE};
+use super::game::{FOV_RADIUS_NPC, FOV_RADIUS_PC_, SUMMON_RANGE};
 use super::game::{Action, Input, Tile, TileFlags};
 use super::knowledge::{ActorKnowledge, Knowledge, NoiseKnowledge, PointLookup, Trace};
 
@@ -355,7 +355,7 @@ fn update_target(me: &Actor, target: &mut Target, update: Point) {
             for (i, &x) in target.path.iter().enumerate() {
                 let cell = known.get(x);
                 let last = i + 1 == target.path.len();
-                let moves = if last { moves } else { SUMMON_MOVES };
+                let moves = if last { moves } else { TileFlags::SummonMoves };
                 let friend = cell.actor().map_or(false, |x| x.friend());
 
                 let free = match cell.status_for(moves) {

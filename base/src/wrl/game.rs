@@ -66,9 +66,6 @@ pub const SNIFF_VOLUME:  Bound = Bound::new(8);
 pub const FOLLOW_RANGE:  Bound = Bound::new(8);
 pub const SUMMON_RANGE:  Bound = Bound::new(12);
 
-pub const ITEM_MOVES:   TileFlags = TileFlags::CanWalkOn;
-pub const SUMMON_MOVES: TileFlags = TileFlags::CanFlyOver;
-
 // Miscellaneous types:
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -125,8 +122,11 @@ flags! {
         BerryTree = LimitsVision | DropsBerries | Flammable,
         FreshWater = CanSwimOn | CanFlyOver | CanDrink,
         TallGrass = CanWalkOn | CanFlyOver | LimitsVision | Flammable,
-        AllMoves = CanWalkOn | CanSwimOn | CanFlyOver,
         Free = CanWalkOn | CanFlyOver,
+
+        AllMoves = CanWalkOn | CanSwimOn | CanFlyOver,
+        ItemMoves = CanWalkOn,
+        SummonMoves = CanFlyOver,
     }
 }
 
@@ -483,7 +483,7 @@ impl Board {
 
     fn add_item(&mut self, eid: Option<EID>, pos: Point, item: Item) {
         let Some(cell) = self.map.entry_mut(pos) else { return };
-        if !cell.tile.can_move_to(ITEM_MOVES) { return };
+        if !cell.tile.can_move_to(TileFlags::ItemMoves) { return };
 
         cell.items.push(item);
 
@@ -599,7 +599,7 @@ impl Board {
     fn set_tile(&mut self, point: Point, tile: &'static Tile) {
         let Some(cell) = self.map.entry_mut(point) else { return; };
 
-        if !tile.can_move_to(ITEM_MOVES) { cell.items.clear(); }
+        if !tile.can_move_to(TileFlags::ItemMoves) { cell.items.clear(); }
 
         let old_shadow = if cell.tile.casts_shadow() { 1 } else { 0 };
         let new_shadow = if tile.casts_shadow() { 1 } else { 0 };
@@ -860,7 +860,7 @@ fn can_attack(board: &Board, me: &Actor, target: Point, range: Range) -> bool {
 fn can_summon(board: &Board, me: &Actor, target: Point) -> bool {
     if !me.known.get(target).can_see_actor_at() { return false; }
 
-    let range = Range { bound: SUMMON_RANGE, moves: SUMMON_MOVES };
+    let range = Range { bound: SUMMON_RANGE, moves: TileFlags::SummonMoves };
     can_attack(board, me, target, range)
 }
 
