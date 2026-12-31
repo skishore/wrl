@@ -1820,7 +1820,10 @@ pub fn rivals(me: &Actor) -> Vec<Follower> {
     for other in &me.known.actors {
         if !other.visible() { break; }
         if other.friend() { continue; }
-        *result.entry(other.pos).or_default() |= other.species.moves;
+
+        let entry = result.entry(other.pos).or_default();
+        for x in &other.species.attacks { *entry |= other.species.range(x).moves; }
+        *entry |= other.species.moves;
     }
     for other in &me.known.noises {
         result.entry(other.pos).or_insert(TileFlags::AllMoves);
@@ -1956,9 +1959,6 @@ pub fn ChooseDefenseSquare(leader: &Actor, follower: &Follower) -> Option<Point>
 // This "stickiness" heuristic yields more predictable behavior.
 //
 // TODO: Try to memoize or use a smaller range for MoveNearLeader.
-//
-// TODO: ChooseDefenseSquare counts a path as blocked based on our rival's
-// moves, but for special attackers, we should also check its attack's moves.
 
 fn ClosestRival(ctx: &Ctx) -> Option<Point> {
     let mut rivals = rivals(ctx.env.leader?);
