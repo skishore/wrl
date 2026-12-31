@@ -1391,8 +1391,9 @@ fn commit_action(state: &mut State, eid: EID, action: Action) -> ActionResult {
             let mut logged = false;
             for s in &sightings {
                 let us = tid == Some(s.eid);
+                let extra = if s.eid == state.player { 0 } else { SENSE_HEARD };
                 event.event.data = EventData::Attack(AttackEvent { combat, us });
-                state.board.observe_event(s.eid, &s.source, event);
+                state.board.observe_event(s.eid, &Senses(s.source.0 | extra), event);
                 if s.eid != state.player { continue; }
 
                 let actors = &state.board.actors;

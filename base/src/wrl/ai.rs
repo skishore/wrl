@@ -2036,8 +2036,6 @@ fn StayNearLeader(ctx: &mut Ctx) -> Option<Point> {
 // sight of one we could still attack.
 //
 // TODO: LookTowards should maybe do a visibility line check.
-//
-// TODO: AttackEvent-delivery-based-on-target is failing...
 
 macro_rules! path {
     ($n:expr, $k:expr, $v:expr, $f:expr) => {
