@@ -151,7 +151,7 @@ impl Faction {
 
         match &event.data {
             Attack(x) if x.combat => {
-                let sure = x.us || self.confidence == High && self.valence >= Menacing;
+                let sure = x.hostile || self.confidence == High && self.valence >= Menacing;
                 let confidence = if sure { High } else { Mid };
 
                 self.merge_status(confidence, Hostile);

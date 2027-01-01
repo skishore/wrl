@@ -1376,6 +1376,7 @@ fn commit_action(state: &mut State, eid: EID, action: Action) -> ActionResult {
 
             let dir = target - source;
             let tid = board.get_cell(target).eid;
+            let lid = tid.and_then(|x| board.actors[x].leader.or(tid));
             let me = &mut board.actors[eid];
             me.face_direction(dir);
 
@@ -1386,13 +1387,15 @@ fn commit_action(state: &mut State, eid: EID, action: Action) -> ActionResult {
             // Deliver an AttackEvent to each other actor that heard the attack.
             // TODO: Maybe also deliver an event revealing the targeted actor?
             let combat = tid.is_some();
-            let data = EventData::Attack(AttackEvent { combat, us: false });
+            let data = EventData::Attack(AttackEvent { combat, hostile: false });
             let event = &mut create_event(board, eid, source, data);
             let mut logged = false;
             for s in &sightings {
-                let us = tid == Some(s.eid);
-                let extra = if s.eid == state.player { 0 } else { SENSE_HEARD };
-                event.event.data = EventData::Attack(AttackEvent { combat, us });
+                let other = &state.board.actors[s.eid];
+                let extra = if other.player { 0 } else { SENSE_HEARD };
+                let hostile = other.leader.or(Some(s.eid)) == lid;
+
+                event.event.data = EventData::Attack(AttackEvent { combat, hostile });
                 state.board.observe_event(s.eid, &Senses(s.source.0 | extra), event);
                 if s.eid != state.player { continue; }
 

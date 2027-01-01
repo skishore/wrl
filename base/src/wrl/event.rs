@@ -22,7 +22,7 @@ pub enum Call { Command, Help, Warning }
 pub enum Sound { Attack, Call(Call), Move, Sniff }
 
 #[derive(Clone, Debug)]
-pub struct AttackEvent { pub combat: bool, pub us: bool }
+pub struct AttackEvent { pub combat: bool, pub hostile: bool }
 
 #[derive(Clone, Debug)]
 pub struct CallEvent { pub call: Call, pub species: &'static Species }
