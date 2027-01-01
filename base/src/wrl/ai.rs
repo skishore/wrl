@@ -18,7 +18,7 @@ use crate::base::util::{HashMap, HashSet, RNG, clamp, sample, sortable, weighted
 use crate::base::vision::{INITIAL_VISIBILITY, Vision, VisionArgs};
 
 use crate::{act, cb, cond, pri, run, seq, util};
-use super::actor::{Actor, Command};
+use super::actor::{Actor, AttackOrder, Command};
 use super::bhv::{Bhv, BhvExt, Result};
 use super::debug::{DebugFile, DebugLine, DebugLog};
 use super::dex::{Attack, Range, Species};
@@ -1216,9 +1216,14 @@ fn AttackEnemy(ctx: &mut Ctx) -> Option<AttackRequest> {
 }
 
 fn AttackRival(ctx: &mut Ctx) -> Option<AttackRequest> {
+    let order = ctx.env.leader?.order;
+    if order == AttackOrder::None { return None };
+
     for other in &ctx.known.actors {
         if !other.visible() { break; }
-        if !other.rival() { continue; }
+
+        let hostile = ctx.blackboard.threats.hostile(other.uid);
+        if !hostile && !(order == AttackOrder::All && other.rival()) { continue; }
 
         let target = other.pos;
         let attack = choose_random_attack(ctx)?;

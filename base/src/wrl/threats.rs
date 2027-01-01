@@ -117,7 +117,14 @@ impl Faction {
         use Confidence::*;
         use Valence::*;
 
-        if other.species.human() {
+        // Tame creatures are neutral unless their party is attacked.
+
+        if me.leader.is_some() {
+            self.merge_status(High, Neutral);
+            return;
+        }
+
+        if other.rival() || other.species.human() {
             if self.confidence <= Low {
                 self.merge_status(Low, Neutral);
             } else {
@@ -127,12 +134,14 @@ impl Faction {
             return;
         }
 
+        // Wild creatures
+
         let predator = other.delta > 0;
         let active = self.last_combat > me.known.time_at_turn(ACTIVE_THREAT_TURNS);
 
         let valence = if other.friend() {
             Friendly
-        } else if other.rival() || (predator && active) {
+        } else if predator && active {
             Hostile
         } else if predator {
             Menacing
@@ -481,6 +490,10 @@ impl ThreatState {
         threats.sort_by_key(|x| time - x.time);
 
         for threat in &threats { threat.debug(debug, me); }
+    }
+
+    pub fn hostile(&self, uid: UID) -> bool {
+        self.factions.get_faction(uid).is_some_and(|x| x.valence == Valence::Hostile)
     }
 
     pub fn mark_safe(&mut self, time: Timestamp) {

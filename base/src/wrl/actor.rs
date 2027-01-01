@@ -65,6 +65,9 @@ impl Individual {
 
 // Actor:
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AttackOrder { All, Hostile, None }
+
 pub struct ActorArgs {
     pub eid: EID,
     pub name: Option<Rc<str>>,
@@ -96,6 +99,7 @@ pub struct Actor {
     pub command: Option<Command>,
     pub summons: Vec<EID>,
     pub team: Vec<Teammate>,
+    pub order: AttackOrder,
 
     // Flags:
     pub asleep: bool,
@@ -127,6 +131,7 @@ impl Actor {
             command: None,
             summons: vec![],
             team: vec![],
+            order: AttackOrder::Hostile,
 
             // Flags:
             asleep: false,
