@@ -76,7 +76,7 @@ impl Faction {
     }
 
     fn friendly_call(me: &Actor, x: &CallEvent) -> bool {
-       x.species == me.species
+       x.species == me.species && me.leader.is_none()
     }
 
     fn mark_scanned(&mut self) {
@@ -119,12 +119,19 @@ impl Faction {
 
         // Tame creatures are neutral unless their party is attacked.
 
-        if me.leader.is_some() {
-            self.merge_status(High, Neutral);
+        if let Some(leader) = me.leader {
+            let eid = other.leader.unwrap_or(other.eid);
+            let valence = if eid == leader { Friendly } else { Neutral };
+            self.merge_status(High, valence);
             return;
         }
 
-        if other.rival() || other.species.human() {
+        // Wild creatures are wary of humans and their parties.
+        //
+        // We treat guesses they make about a party as high-confidence ones.
+        // NPC AI only calls for help against high-confidence threats.
+
+        if other.rival() {
             if self.confidence <= Low {
                 self.merge_status(Low, Neutral);
             } else {
@@ -134,7 +141,7 @@ impl Faction {
             return;
         }
 
-        // Wild creatures
+        // Wild creatures have a variety of ways of sizing up each other.
 
         let predator = other.delta > 0;
         let active = self.last_combat > me.known.time_at_turn(ACTIVE_THREAT_TURNS);
@@ -177,7 +184,8 @@ impl Faction {
                 if matches!(x.call, Call::Help) { self.last_combat = event.time; }
             },
             Threat => {
-                self.merge_status(Mid, Hostile);
+                let confidence = if me.leader.is_some() { High } else { Mid };
+                self.merge_status(confidence, Hostile);
                 self.last_combat = event.time;
             }
             Attack(_) | Move(_) | Forget | Sniff | Spot => {},
