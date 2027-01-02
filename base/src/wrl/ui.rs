@@ -20,7 +20,7 @@ use super::knowledge::{ActorKnowledge, Knowledge, NoiseKnowledge, PointLookup, T
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Constants
+// Constants:
 
 const UI_COL_SPACE: i32 = 2;
 const UI_ROW_SPACE: i32 = 1;
@@ -57,7 +57,7 @@ const PARTY_KEYS: [char; 6] = ['a', 'b', 'c', 'd', 'e', 'f'];
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Helpers
+// Helpers:
 
 fn prf(x: u32, y: u32, z: u32) -> u32 {
     let mut h = 0;
@@ -133,7 +133,7 @@ fn within_map_bounds(ui: &UI, me: &Actor, point: Point) -> bool {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Layout
+// Layout:
 
 struct Layout {
     log: Rect,
@@ -199,7 +199,7 @@ impl Default for Layout {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Effects
+// Effects:
 
 #[derive(Copy, Clone)]
 pub struct MoveAnimation {
@@ -224,7 +224,7 @@ struct Rainfall {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Targeting UI
+// Targeting UI:
 
 enum TargetData {
     FarLook,
@@ -412,7 +412,7 @@ fn select_valid_target(ui: &mut UI, me: &Actor) -> Option<UID> {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// UI inputs
+// UI inputs:
 
 fn process_summon_input(ui: &mut UI, me: &Actor, input: Input) {
     let Some(menu) = ui.summon.as_mut() else { return };
@@ -690,7 +690,7 @@ fn process_ui_input(ui: &mut UI, me: &mut Actor, input: Input) -> bool {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// UI
+// Logging:
 
 pub struct LogLine {
     color: Color,
@@ -753,7 +753,7 @@ impl Log {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Focus
+// Focus:
 
 struct Focused {
     active: bool,
@@ -785,7 +785,7 @@ impl Focused {
 
 //////////////////////////////////////////////////////////////////////////////
 
-// UI
+// UI:
 
 struct Callout {
     color: Color,
