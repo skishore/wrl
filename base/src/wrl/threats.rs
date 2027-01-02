@@ -6,7 +6,7 @@ use rand::Rng;
 use crate::base::point::Point;
 use crate::base::util::{HashMap, RNG};
 
-use super::actor::Actor;
+use super::actor::{Actor, EID};
 use super::debug::DebugLog;
 use super::dex::Species;
 use super::event::{Call, CallEvent, Event, EventData, Location, Sense, UID};
@@ -101,6 +101,7 @@ impl Faction {
         self.last_combat = max(self.last_combat, other.last_combat);
         self.warning_count = max(self.warning_count, other.warning_count);
         self.merge_status(other.confidence, other.valence);
+        self.uids.extend(&other.uids);
     }
 
     fn merge_status(&mut self, confidence: Confidence, valence: Valence) {
@@ -179,27 +180,50 @@ impl Faction {
 
 // FactionMap:
 
-type FactionHandle = Handle<Faction>;
+struct FactionState {
+    eid: Option<EID>,
+    handle: Handle<Faction>,
+}
 
 #[derive(Default)]
 struct FactionMap {
     factions: List<Faction>,
-    lookup: HashMap<UID, FactionHandle>,
+    map: HashMap<UID, FactionState>,
 }
 
 impl FactionMap {
     // Public API:
 
     fn get_faction(&self, uid: UID) -> Option<&Faction> {
-        self.lookup.get(&uid).map(|&x| &self.factions[x])
+        self.map.get(&uid).map(|x| &self.factions[x.handle])
     }
 
     fn mut_faction(&mut self, uid: UID) -> Option<&mut Faction> {
-        self.lookup.get(&uid).map(|&x| &mut self.factions[x])
+        self.map.get(&uid).map(|x| &mut self.factions[x.handle])
     }
 
     fn observe_actor(&mut self, me: &Actor, other: &ActorKnowledge) {
-        self.faction_for_actor(other).update_for_actor(me, other);
+        let entry = self.faction_for_uid(other.uid);
+        let eid = other.leader.unwrap_or(other.eid);
+        let old = std::mem::replace(&mut entry.eid, Some(eid));
+        let handle = entry.handle;
+
+        self.factions[handle].update_for_actor(me, other);
+
+        // Maintain an invariant: for any two UIDs x and y:
+        //
+        //     map[x].eid == map[y].eid => map[x].handle == map[y].handle
+        //
+        // Since we only updated one entry's EID here, all other entries with
+        // the same EID have one handle and we can merge with one arbitrarily.
+
+        if old == Some(eid) { return; }
+
+        for entry in self.map.values() {
+            if entry.eid != Some(eid) || entry.handle == handle { continue; }
+            self.merge_factions(handle, entry.handle);
+            break;
+        }
     }
 
     fn observe_event(&mut self, me: &Actor, event: &Event) {
@@ -214,11 +238,6 @@ impl FactionMap {
 
     // Private helpers:
 
-    fn faction_for_actor(&mut self, actor: &ActorKnowledge) -> &mut Faction {
-        let result = self.faction_for_uid(actor.uid);
-        &mut self.factions[result]
-    }
-
     fn faction_for_event(&mut self, event: &Event) -> Option<&mut Faction> {
         let uid = event.uid?;
         if matches!(event.data, EventData::Forget) {
@@ -226,37 +245,38 @@ impl FactionMap {
             return None;
         }
 
-        let handle = self.faction_for_uid(uid);
-        if let Some(old) = event.old && let Some(&merged) = self.lookup.get(&old) {
-            self.merge_factions(handle, merged);
+        let handle = self.faction_for_uid(uid).handle;
+        if let Some(old) = event.old && let Some(entry) = self.map.get(&old) {
+            self.merge_factions(handle, entry.handle);
             self.forget_uid(old);
         }
         Some(&mut self.factions[handle])
     }
 
-    fn faction_for_uid(&mut self, uid: UID) -> FactionHandle {
-        *self.lookup.entry(uid).or_insert_with(|| {
+    fn faction_for_uid(&mut self, uid: UID) -> &mut FactionState {
+        self.map.entry(uid).or_insert_with(|| {
             let faction = Faction { uids: vec![uid], ..Default::default() };
-            self.factions.push_back(faction)
+            let handle = self.factions.push_back(faction);
+            FactionState { eid: None, handle }
         })
     }
 
     fn forget_uid(&mut self, uid: UID) {
-        let Some(handle) = self.lookup.remove(&uid) else { return };
+        let Some(state) = self.map.remove(&uid) else { return };
 
-        let faction = &mut self.factions[handle];
+        let faction = &mut self.factions[state.handle];
         faction.uids.retain(|&x| x != uid);
 
-        if faction.uids.is_empty() { self.factions.remove(handle); }
+        if faction.uids.is_empty() { self.factions.remove(state.handle); }
     }
 
-    fn merge_factions(&mut self, a: FactionHandle, b: FactionHandle) {
+    fn merge_factions(&mut self, a: Handle<Faction>, b: Handle<Faction>) {
         if a == b { return; }
 
         let removed = self.factions.remove(b);
         self.factions[a].merge_from(&removed);
 
-        for uid in removed.uids { self.lookup.insert(uid, a); }
+        for uid in removed.uids { self.map.get_mut(&uid).unwrap().handle = a; }
     }
 }
 

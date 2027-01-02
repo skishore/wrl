@@ -110,6 +110,9 @@ pub struct ActorKnowledge {
     pub flags: ActorFlags,
     pub sense: Sense,
     pub species: &'static Species,
+
+    // Party:
+    pub leader: Option<EID>,
     pub team: ThinVec<bool>,
 
     // Stats:
@@ -137,6 +140,9 @@ impl ActorKnowledge {
             flags: AF::Empty,
             sense: Sense::Sight,
             species,
+
+            // Party:
+            leader: None,
             team: Default::default(),
 
             // Stats:
@@ -188,6 +194,7 @@ impl ActorKnowledge {
         self.name = other.name.clone();
         self.sense = sense;
         self.species = other.species;
+        self.leader = other.leader;
 
         self.team.clear();
         other.team.iter().for_each(|x| match x {
