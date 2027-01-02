@@ -198,17 +198,18 @@ impl FactionMap {
         self.lookup.get(&uid).map(|&x| &mut self.factions[x])
     }
 
+    fn observe_actor(&mut self, me: &Actor, other: &ActorKnowledge) {
+        self.faction_for_actor(other).update_for_actor(me, other);
+    }
+
     fn observe_event(&mut self, me: &Actor, event: &Event) {
         let Some(faction) = self.faction_for_event(event) else { return };
         faction.update_for_event(me, event);
     }
 
     fn update(&mut self, me: &Actor) {
-        for actor in &me.known.actors {
-            if !actor.sensed() { break; }
-            if actor.eid == me.eid { continue; }
-            self.faction_for_actor(actor).update_for_actor(me, actor);
-        }
+        let actors = me.known.actors.iter().take_while(|x| x.sensed());
+        actors.for_each(|x| if x.eid != me.eid { self.observe_actor(me, x); });
     }
 
     // Private helpers:
